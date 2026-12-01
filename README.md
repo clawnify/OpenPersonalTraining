@@ -4,6 +4,8 @@
 
 [![Deploy with Clawnify](https://app.clawnify.com/deploy-button.svg)](https://app.clawnify.com/deploy?repo=clawnify/OpenPersonalTraining)
 
+Part of the [Clawnify v1 library](https://www.clawnify.com/v1/personal-training?utm_source=github&utm_medium=readme&utm_campaign=OpenPersonalTraining): working internal apps you add to your workspace and adapt to your business.
+
 An all-in-one platform for personal trainers and online coaches. Manage your clients, build workouts from a library of **800+ illustrated exercises**, assign programs, schedule sessions, and track payments — all in one place. Built with **Preact + Tailwind CSS + Hono + D1**. Deploys to Cloudflare Workers via [Clawnify](https://clawnify.com).
 
 Think of it as an open-source, self-hostable alternative to **Trainerize**, **TrueCoach**, or **My PT Hub** — the coaching admin stack you actually own and can customize.
