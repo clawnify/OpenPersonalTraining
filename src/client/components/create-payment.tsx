@@ -69,7 +69,7 @@ export function CreatePayment({
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{payment ? "Edit Payment" : "Log Payment"}</DialogTitle>
+          <DialogTitle>{payment ? "Edit payment" : "Log payment"}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           {!lockClient && (
@@ -146,9 +146,9 @@ export function CreatePayment({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
           <Button disabled={saving} onClick={handleSubmit}>
-            {saving ? "Saving..." : payment ? "Save Changes" : "Log Payment"}
+            {saving ? "Saving…" : payment ? "Save changes" : "Log payment"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,14 +1,14 @@
 import { useState } from "preact/hooks";
 import { useApp } from "../context";
-import { Plus, Search } from "lucide-preact";
+import { Plus, Search, Users } from "lucide-preact";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusBadge } from "./status-badge";
 import { Pagination } from "./pagination";
 import { CreateClient } from "./create-client";
+import { PageHeader, FilterBar, EmptyState } from "./shared";
 
 // Radix Select forbids an empty-string item value, so use a sentinel for "All"
 // and map it back to "" — the filter value stays "" as the API expects.
@@ -22,34 +22,39 @@ export function ClientList() {
     navigate,
   } = useApp();
   const [showCreate, setShowCreate] = useState(false);
+  const filtered = !!clientsSearch || !!clientsStatusFilter;
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold tracking-tight">Clients</h1>
-        <Button size="sm" onClick={() => setShowCreate(true)}>
-          <Plus className="mr-1 h-3.5 w-3.5" /> Add Client
+    <div>
+      <PageHeader title="Clients" count={`${clientsPag.total} ${clientsPag.total === 1 ? "client" : "clients"}`}>
+        <Button onClick={() => setShowCreate(true)}>
+          <Plus /> Add client
         </Button>
-      </div>
+      </PageHeader>
 
       {showCreate && <CreateClient onClose={() => setShowCreate(false)} />}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="pl-9"
-            placeholder="Search clients…"
-            value={clientsSearch}
-            onInput={(e) => setClientsSearch((e.target as HTMLInputElement).value)}
-          />
-        </div>
+      <FilterBar
+        trailing={
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              className="h-7 w-56 pl-8"
+              placeholder="Search clients…"
+              aria-label="Search clients"
+              value={clientsSearch}
+              onInput={(e) => setClientsSearch((e.target as HTMLInputElement).value)}
+            />
+          </div>
+        }
+      >
         <Select
           value={clientsStatusFilter || ALL}
           onValueChange={(v) => setClientsStatusFilter(v === ALL ? "" : v)}
         >
-          <SelectTrigger className="w-full sm:w-40">
-            <SelectValue placeholder="All statuses" />
+          <SelectTrigger variant="view" aria-label="Status">
+            <span className="text-muted-foreground">Status</span>
+            <SelectValue placeholder="All" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>All</SelectItem>
@@ -57,10 +62,29 @@ export function ClientList() {
             <SelectItem value="inactive">Inactive</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </FilterBar>
 
-      <Card>
-        <CardContent className="p-0">
+      {clients.length === 0 ? (
+        filtered ? (
+          <EmptyState
+            title="No clients match"
+            description="Nothing matches this search and status. Clear them to see every client."
+            action={
+              <Button variant="outline" onClick={() => { setClientsSearch(""); setClientsStatusFilter(""); }}>
+                Clear filters
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={<Users />}
+            title="No clients yet"
+            description="Add your first client to schedule sessions, assign workouts and log payments."
+            action={<Button onClick={() => setShowCreate(true)}><Plus /> Add client</Button>}
+          />
+        )
+      ) : (
+        <>
           <Table>
             <TableHeader>
               <TableRow>
@@ -72,20 +96,15 @@ export function ClientList() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {clients.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">No clients found</TableCell>
-                </TableRow>
-              )}
               {clients.map((c) => (
                 <TableRow key={c.id} className="cursor-pointer" onClick={() => navigate(`/clients/${c.id}`)}>
-                  <TableCell className="font-medium">{c.name}</TableCell>
+                  <TableCell className="whitespace-nowrap font-medium">{c.name}</TableCell>
                   <TableCell className="max-w-[16rem] truncate text-muted-foreground">{c.goal || "—"}</TableCell>
                   <TableCell><StatusBadge status={c.status} /></TableCell>
-                  <TableCell className="text-right">{c.session_count ?? 0}</TableCell>
+                  <TableCell className="text-right tabular-nums">{c.session_count ?? 0}</TableCell>
                   <TableCell className="text-right">
                     {c.balance_due && c.balance_due > 0 ? (
-                      <span className="font-medium tabular-nums text-amber-600">${c.balance_due.toFixed(0)}</span>
+                      <span className="font-medium tabular-nums text-warning">${c.balance_due.toFixed(0)}</span>
                     ) : (
                       <span className="text-muted-foreground">—</span>
                     )}
@@ -94,10 +113,9 @@ export function ClientList() {
               ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
-
-      <Pagination pag={clientsPag} setPage={setClientsPage} />
+          <Pagination pag={clientsPag} setPage={setClientsPage} />
+        </>
+      )}
     </div>
   );
 }

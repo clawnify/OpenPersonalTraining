@@ -74,7 +74,7 @@ export function CreateSession({
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{session ? "Edit Session" : "Schedule Session"}</DialogTitle>
+          <DialogTitle>{session ? "Edit session" : "Schedule session"}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           {!lockClient && (
@@ -118,7 +118,7 @@ export function CreateSession({
                   <SelectItem value="scheduled">Scheduled</SelectItem>
                   <SelectItem value="completed">Completed</SelectItem>
                   <SelectItem value="cancelled">Cancelled</SelectItem>
-                  <SelectItem value="no_show">No Show</SelectItem>
+                  <SelectItem value="no_show">No show</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -186,9 +186,9 @@ export function CreateSession({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
           <Button disabled={saving} onClick={handleSubmit}>
-            {saving ? "Saving…" : session ? "Save Changes" : "Schedule Session"}
+            {saving ? "Saving…" : session ? "Save changes" : "Schedule session"}
           </Button>
         </DialogFooter>
       </DialogContent>

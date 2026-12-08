@@ -2,9 +2,10 @@ import type { ComponentChildren } from "preact";
 import { cn } from "@/lib/utils";
 
 /**
- * A chip is a FACT (DESIGN.md signature #4): surface-sunken fill, hairline
- * border, 4px radius, 11px muted text. Use for enumerable metadata — muscle,
- * equipment, category, method. Attention states use <StatusBadge> instead.
+ * A chip is a FACT (DESIGN.md signature #5): a quiet surface-sunken pill with
+ * 4px corners, 13px muted text and no border, 20px tall like every pill. Use
+ * for enumerable metadata: muscle, equipment, category, method. Attention
+ * states use <StatusBadge> instead.
  */
 export function Chip({
   children,
@@ -16,7 +17,7 @@ export function Chip({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-sm border border-border bg-muted px-2 py-0.5 text-[0.6875rem] font-normal text-muted-foreground",
+        "inline-flex h-5 items-center whitespace-nowrap rounded-xs bg-muted px-2 text-[0.8125rem] leading-5 text-muted-foreground",
         className,
       )}
     >

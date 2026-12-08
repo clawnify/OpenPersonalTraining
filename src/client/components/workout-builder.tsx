@@ -2,8 +2,8 @@ import { useState } from "preact/hooks";
 import { useApp } from "../context";
 import type { WorkoutExercise } from "../types";
 import {
-  ArrowLeft, Plus, Trash2, ChevronUp, ChevronDown, Check, Pencil,
-  Share2, Copy, ExternalLink, FileDown, Link2Off,
+  Plus, Trash2, ChevronUp, ChevronDown, Check, Pencil,
+  Share2, Copy, ExternalLink, FileDown, Link2Off, Dumbbell,
 } from "lucide-preact";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,9 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Pagination } from "./pagination";
+import { PageHeader, PageSkeleton, EmptyState, ConfirmDelete } from "./shared";
 import { exerciseImageUrl } from "@/lib/exercise-image";
 
 const ALL = "__all";
@@ -32,14 +34,9 @@ export function WorkoutBuilder() {
   const [showEdit, setShowEdit] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
-  if (!selectedWorkout) {
-    return (
-      <div className="flex h-full items-center justify-center text-muted-foreground">
-        Loading…
-      </div>
-    );
-  }
+  if (!selectedWorkout) return <PageSkeleton />;
 
   const workout = selectedWorkout;
   const exercises = workout.exercises ?? [];
@@ -52,77 +49,75 @@ export function WorkoutBuilder() {
     reorderWorkoutExercises(workout.id, ids);
   };
 
-  const handleDelete = () => {
-    if (!confirm(`Delete workout "${workout.name}"? This can't be undone.`)) return;
-    deleteWorkout(workout.id);
-    navigate("/workouts");
-  };
-
   return (
-    <div className="space-y-6 p-6">
-      <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate("/workouts")}>
-        <ArrowLeft className="h-4 w-4" /> Workouts
-      </Button>
+    <div>
+      <PageHeader
+        title={workout.name}
+        count={workout.category ? <Chip className="capitalize">{workout.category}</Chip> : undefined}
+        back={{ label: "Back to workouts", onClick: () => navigate("/workouts") }}
+      >
+        <Button variant="outline" onClick={() => setShowShare(true)}>
+          <Share2 /> Share
+        </Button>
+        <Button variant="outline" onClick={() => setShowEdit(true)}>
+          <Pencil /> Edit
+        </Button>
+        <Button variant="destructive" onClick={() => setConfirmDelete(true)}>
+          <Trash2 /> Delete
+        </Button>
+      </PageHeader>
 
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">{workout.name}</h1>
-            {workout.category && (
-              <Chip className="capitalize">{workout.category}</Chip>
-            )}
-          </div>
-          {workout.description && (
-            <p className="max-w-2xl text-sm text-muted-foreground">{workout.description}</p>
+      <div className="max-w-[80rem] space-y-4 px-4 py-5">
+        {workout.description && (
+          <p className="max-w-2xl text-sm text-muted-foreground">{workout.description}</p>
+        )}
+
+        <div className="flex h-7 items-center justify-between">
+          <h2 className="flex items-baseline gap-2">
+            <span className="card-title">Exercises</span>
+            <span className="text-[0.8125rem] tabular-nums text-muted-foreground">{exercises.length}</span>
+          </h2>
+          {exercises.length > 0 && (
+            <Button onClick={() => setShowPicker(true)}>
+              <Plus /> Add exercise
+            </Button>
           )}
         </div>
-        <div className="flex shrink-0 gap-2">
-          <Button variant="outline" size="sm" onClick={() => setShowShare(true)}>
-            <Share2 className="h-4 w-4" /> Share
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setShowEdit(true)}>
-            <Pencil className="h-4 w-4" /> Edit
-          </Button>
-          <Button variant="destructive" size="sm" onClick={handleDelete}>
-            <Trash2 className="h-4 w-4" /> Delete
-          </Button>
-        </div>
+
+        {exercises.length === 0 ? (
+          <EmptyState
+            icon={<Dumbbell />}
+            title="No exercises yet"
+            description="Add exercises from the library, then set sets, reps and rest for each."
+            action={<Button onClick={() => setShowPicker(true)}><Plus /> Add exercise</Button>}
+          />
+        ) : (
+          <div className="space-y-3">
+            {exercises.map((we, i) => (
+              <ExerciseRow
+                key={we.id}
+                we={we}
+                index={i}
+                isFirst={i === 0}
+                isLast={i === exercises.length - 1}
+                onMoveUp={() => move(i, -1)}
+                onMoveDown={() => move(i, 1)}
+                onRemove={() => deleteWorkoutExercise(workout.id, we.id)}
+                onUpdate={(data) => updateWorkoutExercise(workout.id, we.id, data)}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="flex items-center justify-between">
-        <p className="eyebrow">
-          {exercises.length} {exercises.length === 1 ? "exercise" : "exercises"}
-        </p>
-        <Button onClick={() => setShowPicker(true)}>
-          <Plus className="h-4 w-4" /> Add exercise
-        </Button>
-      </div>
-
-      {exercises.length === 0 ? (
-        <div className="rounded-lg border border-dashed py-16 text-center">
-          <p className="text-sm text-muted-foreground">No exercises yet — add your first.</p>
-          <Button className="mt-4" onClick={() => setShowPicker(true)}>
-            <Plus className="h-4 w-4" /> Add exercise
-          </Button>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {exercises.map((we, i) => (
-            <ExerciseRow
-              key={we.id}
-              we={we}
-              index={i}
-              isFirst={i === 0}
-              isLast={i === exercises.length - 1}
-              onMoveUp={() => move(i, -1)}
-              onMoveDown={() => move(i, 1)}
-              onRemove={() => deleteWorkoutExercise(workout.id, we.id)}
-              onUpdate={(data) => updateWorkoutExercise(workout.id, we.id, data)}
-            />
-          ))}
-        </div>
+      {confirmDelete && (
+        <ConfirmDelete
+          title={`Delete workout “${workout.name}”?`}
+          description="The workout and its exercise list are removed, and any share link stops working. This can't be undone."
+          onConfirm={async () => { await deleteWorkout(workout.id); navigate("/workouts"); }}
+          onClose={() => setConfirmDelete(false)}
+        />
       )}
-
       {showEdit && (
         <EditWorkoutDialog
           initial={{ name: workout.name, category: workout.category, description: workout.description }}
@@ -169,13 +164,13 @@ function ExerciseRow({ we, index, isFirst, isLast, onMoveUp, onMoveDown, onRemov
     <Card>
       <CardContent className="flex items-start gap-3 p-4">
         <div className="flex flex-col items-center gap-1 pt-1">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-xs font-semibold tabular-nums text-muted-foreground">
             {index + 1}
           </span>
-          <Button variant="ghost" size="icon" className="h-6 w-6" disabled={isFirst} onClick={onMoveUp}>
+          <Button variant="ghost" size="icon" className="h-6 w-6" disabled={isFirst} onClick={onMoveUp} aria-label="Move up">
             <ChevronUp className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-6 w-6" disabled={isLast} onClick={onMoveDown}>
+          <Button variant="ghost" size="icon" className="h-6 w-6" disabled={isLast} onClick={onMoveDown} aria-label="Move down">
             <ChevronDown className="h-4 w-4" />
           </Button>
         </div>
@@ -185,7 +180,7 @@ function ExerciseRow({ we, index, isFirst, isLast, onMoveUp, onMoveDown, onRemov
             src={exerciseImageUrl(we.image)!}
             alt={we.name ?? "Exercise"}
             loading="lazy"
-            className="h-16 w-16 shrink-0 rounded-md border bg-muted object-cover"
+            className="h-16 w-16 shrink-0 rounded-sm bg-card object-cover shadow-edge"
             onError={(e) => ((e.target as HTMLImageElement).style.display = "none")}
           />
         )}
@@ -193,20 +188,20 @@ function ExerciseRow({ we, index, isFirst, isLast, onMoveUp, onMoveDown, onRemov
         <div className="min-w-0 flex-1 space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 space-y-1">
-              <div className="truncate font-medium capitalize">{we.name ?? "Exercise"}</div>
+              <div className="truncate font-semibold capitalize">{we.name ?? "Exercise"}</div>
               <div className="flex flex-wrap gap-1">
                 {we.target && <Chip className="capitalize">{we.target}</Chip>}
                 {we.equipment && <Chip className="capitalize">{we.equipment}</Chip>}
               </div>
             </div>
-            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive" onClick={onRemove}>
+            <Button variant="ghost" size="icon" className="shrink-0 hover:text-destructive" onClick={onRemove} aria-label="Remove exercise">
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
 
           <div className="flex flex-wrap gap-3">
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Sets</Label>
+              <Label className="text-muted-foreground">Sets</Label>
               <Input
                 type="number" min={0} className="h-8 w-16"
                 value={sets}
@@ -215,7 +210,7 @@ function ExerciseRow({ we, index, isFirst, isLast, onMoveUp, onMoveDown, onRemov
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Reps</Label>
+              <Label className="text-muted-foreground">Reps</Label>
               <Input
                 className="h-8 w-24"
                 placeholder="8-12"
@@ -225,7 +220,7 @@ function ExerciseRow({ we, index, isFirst, isLast, onMoveUp, onMoveDown, onRemov
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Rest (sec)</Label>
+              <Label className="text-muted-foreground">Rest (sec)</Label>
               <Input
                 type="number" min={0} className="h-8 w-20"
                 value={rest}
@@ -234,7 +229,7 @@ function ExerciseRow({ we, index, isFirst, isLast, onMoveUp, onMoveDown, onRemov
               />
             </div>
             <div className="min-w-[10rem] flex-1 space-y-1">
-              <Label className="text-xs text-muted-foreground">Notes</Label>
+              <Label className="text-muted-foreground">Notes</Label>
               <Input
                 className="h-8"
                 placeholder="Tempo, cues…"
@@ -280,7 +275,7 @@ function EditWorkoutDialog({ initial, onSave, onClose }: EditWorkoutDialogProps)
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Edit Workout</DialogTitle>
+          <DialogTitle>Edit workout</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
@@ -297,8 +292,8 @@ function EditWorkoutDialog({ initial, onSave, onClose }: EditWorkoutDialogProps)
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button disabled={saving} onClick={handleSave}>{saving ? "Saving..." : "Save"}</Button>
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button disabled={saving} onClick={handleSave}>{saving ? "Saving…" : "Save"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -315,11 +310,12 @@ interface FacetSelectProps {
 function FacetSelect({ label, value, options, onChange }: FacetSelectProps) {
   return (
     <Select value={value === "" ? ALL : value} onValueChange={(v) => onChange(v === ALL ? "" : v)}>
-      <SelectTrigger className="w-full sm:w-40">
-        <SelectValue placeholder={`All ${label}`} />
+      <SelectTrigger variant="view" aria-label={label}>
+        <span className="text-muted-foreground">{label}</span>
+        <SelectValue placeholder="All" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL}>All {label}</SelectItem>
+        <SelectItem value={ALL}>All</SelectItem>
         {options.map((opt) => (
           <SelectItem key={opt} value={opt} className="capitalize">{opt}</SelectItem>
         ))}
@@ -351,13 +347,14 @@ function ExercisePicker({ workoutId, onClose }: { workoutId: string; onClose: ()
 
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <Input
-            className="sm:max-w-xs"
+            className="h-7 sm:max-w-xs"
             placeholder="Search exercises…"
+            aria-label="Search exercises"
             value={exercisesSearch}
             onChange={(e) => setExercisesSearch((e.target as HTMLInputElement).value)}
           />
-          <FacetSelect label="Body Parts" value={exerciseFilters.body_part} options={facets.body_parts} onChange={(v) => setExerciseFilter("body_part", v)} />
-          <FacetSelect label="Targets" value={exerciseFilters.target} options={facets.targets} onChange={(v) => setExerciseFilter("target", v)} />
+          <FacetSelect label="Body part" value={exerciseFilters.body_part} options={facets.body_parts} onChange={(v) => setExerciseFilter("body_part", v)} />
+          <FacetSelect label="Target" value={exerciseFilters.target} options={facets.targets} onChange={(v) => setExerciseFilter("target", v)} />
           <FacetSelect label="Equipment" value={exerciseFilters.equipment} options={facets.equipment} onChange={(v) => setExerciseFilter("equipment", v)} />
         </div>
 
@@ -367,15 +364,15 @@ function ExercisePicker({ workoutId, onClose }: { workoutId: string; onClose: ()
               No exercises found. Try adjusting your search or filters.
             </p>
           ) : (
-            <div className="space-y-2 pr-3">
+            <div className="divide-y divide-border pr-3">
               {exercises.map((ex) => (
-                <div key={ex.id} className="flex items-center gap-3 rounded-md border p-3">
+                <div key={ex.id} className="flex items-center gap-3 py-2">
                   {exerciseImageUrl(ex.image) && (
                     <img
                       src={exerciseImageUrl(ex.image)!}
                       alt={ex.name}
                       loading="lazy"
-                      className="h-12 w-12 shrink-0 rounded-md border bg-muted object-cover"
+                      className="h-12 w-12 shrink-0 rounded-sm bg-card object-cover shadow-edge"
                       onError={(e) => ((e.target as HTMLImageElement).style.display = "none")}
                     />
                   )}
@@ -387,8 +384,7 @@ function ExercisePicker({ workoutId, onClose }: { workoutId: string; onClose: ()
                     </div>
                   </div>
                   <Button
-                    variant={added[ex.id] ? "secondary" : "outline"}
-                    size="sm"
+                    variant={added[ex.id] ? "ghost" : "outline"}
                     className="shrink-0"
                     onClick={() => handleAdd(ex.id)}
                   >
@@ -403,7 +399,7 @@ function ExercisePicker({ workoutId, onClose }: { workoutId: string; onClose: ()
         <Pagination pag={exercisesPag} setPage={setExercisesPage} />
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Done</Button>
+          <Button onClick={onClose}>Done</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -477,29 +473,34 @@ function ShareDialog({
           <div className="space-y-3">
             <div className="flex gap-2">
               <Input readOnly value={url} onFocus={(e) => (e.target as HTMLInputElement).select()} />
-              <Button variant="outline" size="icon" className="shrink-0" onClick={copy} title="Copy link">
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              </Button>
+              <TooltipProvider delayDuration={200}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="outline" size="icon" className="mt-0.5 shrink-0" onClick={copy} aria-label="Copy link">
+                      {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{copied ? "Copied" : "Copy link"}</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </div>
             <div className="flex flex-wrap gap-2">
-              <a href={url} target="_blank" rel="noreferrer">
-                <Button variant="outline" size="sm">
+              <Button variant="outline" asChild>
+                <a href={url} target="_blank" rel="noreferrer">
                   <ExternalLink className="h-4 w-4" /> Open
-                </Button>
-              </a>
-              <a href={`${url}?format=pdf`} target="_blank" rel="noreferrer">
-                <Button variant="outline" size="sm">
+                </a>
+              </Button>
+              <Button variant="outline" asChild>
+                <a href={`${url}?format=pdf`} target="_blank" rel="noreferrer">
                   <FileDown className="h-4 w-4" /> Download PDF
-                </Button>
-              </a>
+                </a>
+              </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[0.8125rem] text-muted-foreground">
               Anyone with this link can view the workout. Revoking it breaks the old link immediately.
             </p>
             <Button
-              variant="outline"
-              size="sm"
-              className="text-destructive hover:text-destructive"
+              variant="destructive"
               disabled={busy}
               onClick={stop}
             >

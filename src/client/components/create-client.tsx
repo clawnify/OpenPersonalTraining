@@ -40,7 +40,7 @@ export function CreateClient({ onClose, client }: { onClose: () => void; client?
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{client ? "Edit Client" : "Add Client"}</DialogTitle>
+          <DialogTitle>{client ? "Edit client" : "Add client"}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
@@ -79,8 +79,8 @@ export function CreateClient({ onClose, client }: { onClose: () => void; client?
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button disabled={saving} onClick={handleSubmit}>{saving ? "Saving..." : client ? "Save Changes" : "Add Client"}</Button>
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button disabled={saving} onClick={handleSubmit}>{saving ? "Saving…" : client ? "Save changes" : "Add client"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

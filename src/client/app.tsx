@@ -14,6 +14,7 @@ import { WorkoutBuilder } from "./components/workout-builder";
 import { Schedule } from "./components/schedule";
 import { PaymentList } from "./components/payment-list";
 import { ErrorBanner } from "./components/error-banner";
+import { PageSkeleton } from "./components/shared";
 
 export function App() {
   const isAgent = useMemo(() => {
@@ -55,11 +56,13 @@ export function App() {
 
   return (
     <AppContext.Provider value={appState}>
-      <div className="flex h-screen overflow-hidden">
+      {/* The SDK sidebar is a rail at ≥768px and a horizontal strip below it,
+          so it is the first child of a flex-col / md:flex-row shell. */}
+      <div className="flex h-dvh flex-col overflow-hidden md:flex-row">
         <Sidebar currentView={view} />
-        <main className="flex-1 overflow-y-auto bg-background">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-background">
           {appState.loading ? (
-            <div className="flex h-full items-center justify-center text-muted-foreground">Loading…</div>
+            <PageSkeleton />
           ) : (
             renderMain()
           )}

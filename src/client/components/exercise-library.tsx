@@ -1,8 +1,9 @@
 import { useState } from "preact/hooks";
 import { useApp } from "../context";
 import type { Exercise } from "../types";
+import { Search, Dumbbell } from "lucide-preact";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import {
   Select,
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Pagination } from "./pagination";
 import { exerciseImageUrl } from "@/lib/exercise-image";
+import { PageHeader, FilterBar, EmptyState } from "./shared";
 
 const ALL = "__all";
 
@@ -35,11 +37,12 @@ function FacetSelect({ label, value, options, onChange }: FacetSelectProps) {
       value={value === "" ? ALL : value}
       onValueChange={(v) => onChange(v === ALL ? "" : v)}
     >
-      <SelectTrigger className="w-full sm:w-44">
-        <SelectValue placeholder={`All ${label}`} />
+      <SelectTrigger variant="view" aria-label={label}>
+        <span className="text-muted-foreground">{label}</span>
+        <SelectValue placeholder="All" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL}>All {label}</SelectItem>
+        <SelectItem value={ALL}>All</SelectItem>
         {options.map((opt) => (
           <SelectItem key={opt} value={opt} className="capitalize">
             {opt}
@@ -64,32 +67,39 @@ export function ExerciseLibrary() {
 
   const [selected, setSelected] = useState<Exercise | null>(null);
 
-  return (
-    <div className="space-y-6 p-6">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight">Exercise Library</h1>
-        <p className="text-sm text-muted-foreground">
-          {exercisesPag.total} exercises
-        </p>
-      </div>
+  const filtered = !!exercisesSearch || !!exerciseFilters.body_part || !!exerciseFilters.target || !!exerciseFilters.equipment;
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <Input
-          className="sm:max-w-xs"
-          placeholder="Search exercises…"
-          value={exercisesSearch}
-          onChange={(e) =>
-            setExercisesSearch((e.target as HTMLInputElement).value)
-          }
-        />
+  return (
+    <div>
+      <PageHeader
+        title="Exercise library"
+        count={`${exercisesPag.total} ${exercisesPag.total === 1 ? "exercise" : "exercises"}`}
+      />
+
+      <FilterBar
+        trailing={
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              className="h-7 w-56 pl-8"
+              placeholder="Search exercises…"
+              aria-label="Search exercises"
+              value={exercisesSearch}
+              onChange={(e) =>
+                setExercisesSearch((e.target as HTMLInputElement).value)
+              }
+            />
+          </div>
+        }
+      >
         <FacetSelect
-          label="Body Parts"
+          label="Body part"
           value={exerciseFilters.body_part}
           options={facets.body_parts}
           onChange={(v) => setExerciseFilter("body_part", v)}
         />
         <FacetSelect
-          label="Targets"
+          label="Target"
           value={exerciseFilters.target}
           options={facets.targets}
           onChange={(v) => setExerciseFilter("target", v)}
@@ -100,18 +110,37 @@ export function ExerciseLibrary() {
           options={facets.equipment}
           onChange={(v) => setExerciseFilter("equipment", v)}
         />
-      </div>
+      </FilterBar>
 
       {exercises.length === 0 ? (
-        <p className="py-16 text-center text-sm text-muted-foreground">
-          No exercises found. Try adjusting your search or filters.
-        </p>
+        filtered ? (
+          <EmptyState
+            title="No exercises match"
+            description="Nothing matches this search and these filters. Clear them to browse the whole library."
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setExercisesSearch("");
+                  setExerciseFilter("body_part", "");
+                  setExerciseFilter("target", "");
+                  setExerciseFilter("equipment", "");
+                }}
+              >
+                Clear filters
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState icon={<Dumbbell />} title="The exercise library is empty" description="Exercises appear here once the library is seeded." />
+        )
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-4 px-4 py-5 lg:grid-cols-4">
           {exercises.map((ex) => (
-            <Card
+            <button
               key={ex.id}
-              className="cursor-pointer overflow-hidden transition-shadow hover:shadow-md"
+              type="button"
+              className="overflow-hidden rounded-md bg-card text-left shadow-edge transition-colors hover:bg-muted"
               onClick={() => setSelected(ex)}
             >
               {exerciseImageUrl(ex.image) && (
@@ -119,28 +148,26 @@ export function ExerciseLibrary() {
                   src={exerciseImageUrl(ex.image)!}
                   alt={ex.name}
                   loading="lazy"
-                  className="aspect-[4/3] w-full bg-muted object-cover"
+                  className="aspect-[4/3] w-full bg-card object-cover"
                   onError={(e) => ((e.target as HTMLImageElement).style.display = "none")}
                 />
               )}
-              <CardContent className="space-y-2 p-4">
-                <div className="font-medium capitalize">{ex.name}</div>
+              <div className="space-y-1.5 p-3">
+                {ex.body_part && <div className="text-sm capitalize text-muted-foreground">{ex.body_part}</div>}
+                <div className="line-clamp-2 text-[0.9375rem] font-semibold capitalize leading-snug">{ex.name}</div>
                 <div className="flex flex-wrap gap-1">
-                  {ex.body_part && (
-                    <Chip className="capitalize">{ex.body_part}</Chip>
+                  {ex.target && (
+                    <Chip className="capitalize">{ex.target}</Chip>
                   )}
                   {ex.equipment && (
                     <Chip className="capitalize">{ex.equipment}</Chip>
-                  )}
-                  {ex.target && (
-                    <Chip className="capitalize">{ex.target}</Chip>
                   )}
                 </div>
                 <p className="line-clamp-2 text-sm text-muted-foreground">
                   {ex.instructions.slice(0, 110)}
                 </p>
-              </CardContent>
-            </Card>
+              </div>
+            </button>
           ))}
         </div>
       )}
@@ -178,7 +205,7 @@ function ExerciseDetail({ exercise, onClose }: ExerciseDetailProps) {
           <img
             src={exerciseImageUrl(exercise.image)!}
             alt={exercise.name}
-            className="w-full rounded-lg border bg-muted object-cover"
+            className="w-full rounded-md bg-card object-cover shadow-edge"
             onError={(e) => ((e.target as HTMLImageElement).style.display = "none")}
           />
         )}
