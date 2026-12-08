@@ -1,9 +1,8 @@
 import { useApp } from "../context";
-import { CalendarDays, Users, Dumbbell, DollarSign, ClipboardList, Clock } from "lucide-preact";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { CalendarDays, Users, Dumbbell, DollarSign, ClipboardList, Clock, ChevronRight } from "lucide-preact";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Chip } from "@/components/ui/chip";
+import { PageHeader, EmptyState } from "./shared";
 
 const TYPE_LABEL: Record<string, string> = {
   session: "Session",
@@ -20,73 +19,74 @@ export function Dashboard() {
     .filter((s) => s.scheduled_date === todayStr && s.status === "scheduled")
     .sort((a, b) => (a.start_time || "99").localeCompare(b.start_time || "99"));
 
-  const statCards = [
-    { label: "Sessions Today", value: stats.sessions_today, icon: CalendarDays, color: "text-violet-600 bg-violet-50", onClick: () => navigate("/schedule") },
-    { label: "Upcoming", value: stats.upcoming_sessions, icon: Clock, color: "text-blue-600 bg-blue-50", onClick: () => navigate("/schedule") },
-    { label: "Active Clients", value: stats.active_clients, icon: Users, color: "text-emerald-600 bg-emerald-50", onClick: () => navigate("/clients") },
-    { label: "Workouts", value: stats.workouts, icon: ClipboardList, color: "text-sky-600 bg-sky-50", onClick: () => navigate("/workouts") },
-    { label: "Exercises", value: stats.exercises, icon: Dumbbell, color: "text-rose-600 bg-rose-50", onClick: () => navigate("/exercises") },
-    { label: "Revenue", value: `$${stats.revenue.toFixed(0)}`, icon: DollarSign, color: "text-amber-600 bg-amber-50", onClick: () => navigate("/payments") },
+  // Value first, label under, an icon top-right at half strength. Plain counts
+  // stay white with the hairline ring; a tint would claim the stat is a status.
+  const statTiles = [
+    { label: "Sessions today", value: stats.sessions_today, icon: CalendarDays, path: "/schedule" },
+    { label: "Upcoming", value: stats.upcoming_sessions, icon: Clock, path: "/schedule" },
+    { label: "Active clients", value: stats.active_clients, icon: Users, path: "/clients" },
+    { label: "Workouts", value: stats.workouts, icon: ClipboardList, path: "/workouts" },
+    { label: "Exercises", value: stats.exercises, icon: Dumbbell, path: "/exercises" },
+    { label: "Revenue", value: `$${stats.revenue.toFixed(0)}`, icon: DollarSign, path: "/payments" },
   ];
 
   return (
-    <div className="space-y-6 p-6">
-      <h1 className="text-xl font-bold tracking-tight">Dashboard</h1>
+    <div>
+      <PageHeader title="Dashboard" />
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        {statCards.map((stat) => (
-          <Card
-            key={stat.label}
-            className={stat.onClick ? "cursor-pointer transition-shadow hover:shadow-md" : ""}
-            onClick={stat.onClick}
-          >
-            <CardContent className="flex items-center gap-3 p-4">
-              <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${stat.color}`}>
-                <stat.icon className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="text-xl font-bold tabular-nums">{stat.value}</div>
-                <div className="text-xs text-muted-foreground">{stat.label}</div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+      <div className="max-w-[80rem] space-y-6 px-4 py-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {statTiles.map((stat) => (
+            <button
+              key={stat.label}
+              type="button"
+              className="relative rounded-md bg-card px-3 py-2.5 text-left shadow-edge transition-colors hover:bg-muted"
+              onClick={() => navigate(stat.path)}
+            >
+              <stat.icon className="absolute right-2.5 top-2.5 h-3.5 w-3.5 opacity-50" />
+              <div className="text-[1.375rem] font-semibold leading-tight tabular-nums">{stat.value}</div>
+              <div className="mt-0.5 text-[0.8125rem] font-medium text-muted-foreground">{stat.label}</div>
+            </button>
+          ))}
+        </div>
+
+        {todaySessions.length === 0 ? (
+          <div>
+            <p className="section-label">Today's schedule</p>
+            <EmptyState
+              icon={<CalendarDays />}
+              title="Nothing scheduled for today"
+              description="Sessions you schedule for today appear here with their time, client and workout."
+              action={<Button variant="outline" onClick={() => navigate("/schedule")}>Open schedule</Button>}
+            />
+          </div>
+        ) : (
+          <section className="rounded-md bg-card p-5 shadow-edge">
+            <button type="button" className="group mb-2 flex items-center gap-1" onClick={() => navigate("/schedule")}>
+              <span className="card-title">Today's schedule</span>
+              <span className="ml-1 text-[0.8125rem] tabular-nums text-muted-foreground">{todaySessions.length}</span>
+              <ChevronRight className="h-4 w-4 text-faint transition-colors group-hover:text-foreground" />
+            </button>
+            <div className="divide-y divide-border">
+              {todaySessions.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className="-mx-2 flex h-12 w-[calc(100%+1rem)] items-center gap-3 rounded-sm px-2 text-left transition-colors hover:bg-muted"
+                  onClick={() => navigate(`/clients/${s.client_id}`)}
+                >
+                  <span className="w-12 shrink-0 text-sm font-medium tabular-nums">{s.start_time || "—"}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{s.client_name}</span>
+                    <span className="block truncate text-sm text-muted-foreground">{s.workout_name || s.title || "No workout"}</span>
+                  </span>
+                  <Chip>{TYPE_LABEL[s.session_type] || s.session_type}</Chip>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-3">
-          <p className="eyebrow">TODAY'S SCHEDULE</p>
-          <Button variant="outline" size="sm" onClick={() => navigate("/schedule")}>View Schedule</Button>
-        </CardHeader>
-        <CardContent>
-          {todaySessions.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">Nothing scheduled for today</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-24">Time</TableHead>
-                  <TableHead>Client</TableHead>
-                  <TableHead>Workout</TableHead>
-                  <TableHead className="w-28">Type</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {todaySessions.map((s) => (
-                  <TableRow key={s.id} className="cursor-pointer" onClick={() => navigate(`/clients/${s.client_id}`)}>
-                    <TableCell className="font-medium">{s.start_time || "—"}</TableCell>
-                    <TableCell>{s.client_name}</TableCell>
-                    <TableCell className="text-muted-foreground">{s.workout_name || s.title || "—"}</TableCell>
-                    <TableCell>
-                      <Chip>{TYPE_LABEL[s.session_type] || s.session_type}</Chip>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 }

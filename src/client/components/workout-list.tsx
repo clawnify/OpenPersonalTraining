@@ -1,67 +1,78 @@
 import { useState } from "preact/hooks";
 import { useApp } from "../context";
-import { Plus } from "lucide-preact";
+import { ClipboardList, Plus, Search } from "lucide-preact";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { CreateWorkout } from "./create-workout";
+import { PageHeader, FilterBar, EmptyState } from "./shared";
 
 export function WorkoutList() {
   const { workouts, workoutsSearch, setWorkoutsSearch, navigate } = useApp();
   const [showCreate, setShowCreate] = useState(false);
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold tracking-tight">Workouts</h1>
+    <div>
+      <PageHeader title="Workouts" count={`${workouts.length} ${workouts.length === 1 ? "workout" : "workouts"}`}>
         <Button onClick={() => setShowCreate(true)}>
-          <Plus className="h-4 w-4" /> New Workout
+          <Plus /> New workout
         </Button>
-      </div>
+      </PageHeader>
 
-      <Input
-        className="sm:max-w-xs"
-        placeholder="Search workouts…"
-        value={workoutsSearch}
-        onChange={(e) => setWorkoutsSearch((e.target as HTMLInputElement).value)}
+      <FilterBar
+        trailing={
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              className="h-7 w-56 pl-8"
+              placeholder="Search workouts…"
+              aria-label="Search workouts"
+              value={workoutsSearch}
+              onChange={(e) => setWorkoutsSearch((e.target as HTMLInputElement).value)}
+            />
+          </div>
+        }
       />
 
       {workouts.length === 0 ? (
-        <div className="py-16 text-center">
-          <p className="text-sm text-muted-foreground">No workouts yet.</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Create your first workout to start adding exercises.
-          </p>
-          <Button variant="outline" className="mt-4" onClick={() => setShowCreate(true)}>
-            <Plus className="h-4 w-4" /> New Workout
-          </Button>
-        </div>
+        workoutsSearch ? (
+          <EmptyState
+            title="No workouts match"
+            description={`Nothing matches “${workoutsSearch}”.`}
+            action={<Button variant="outline" onClick={() => setWorkoutsSearch("")}>Clear search</Button>}
+          />
+        ) : (
+          <EmptyState
+            icon={<ClipboardList />}
+            title="No workouts yet"
+            description="Create your first workout to start adding exercises."
+            action={<Button onClick={() => setShowCreate(true)}><Plus /> New workout</Button>}
+          />
+        )
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 px-4 py-5 sm:grid-cols-2 lg:grid-cols-3">
           {workouts.map((w) => (
-            <Card
+            <button
               key={w.id}
-              className="cursor-pointer transition-shadow hover:shadow-md"
+              type="button"
+              className="space-y-1.5 rounded-md bg-card p-4 text-left shadow-edge transition-colors hover:bg-muted"
               onClick={() => navigate("/workouts/" + w.id)}
             >
-              <CardContent className="space-y-2 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="font-medium">{w.name}</div>
-                  {w.category && (
-                    <Chip className="shrink-0 capitalize">{w.category}</Chip>
-                  )}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {w.exercise_count ?? 0} exercises
-                </div>
-                {w.description && (
-                  <p className="line-clamp-2 text-sm text-muted-foreground">
-                    {w.description}
-                  </p>
+              <div className="flex items-start justify-between gap-2">
+                <div className="font-semibold">{w.name}</div>
+                {w.category && (
+                  <Chip className="shrink-0 capitalize">{w.category}</Chip>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+              <div className="text-[0.8125rem] tabular-nums text-muted-foreground">
+                {w.exercise_count ?? 0} exercises
+              </div>
+              {w.description && (
+                <p className="line-clamp-2 text-sm text-muted-foreground">
+                  {w.description}
+                </p>
+              )}
+            </button>
           ))}
         </div>
       )}
