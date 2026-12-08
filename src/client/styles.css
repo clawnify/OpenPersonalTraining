@@ -329,6 +329,19 @@ aside.cn-nav .cn-nav-item[data-active] .cn-nav-count { color: var(--muted-foregr
   aside.cn-nav .cn-nav-item[data-active] { background: rgba(255, 255, 255, 0.06); }
 }
 
+/* Phones: the SDK draws the nav as a horizontal strip and hides the brand row,
+   but the home item is never a row of its own (the brand opens it), so the
+   home screen would have no way in. Put the brand back at the head of the strip. */
+@media (max-width: 767px) {
+  aside.cn-nav .cn-nav-brand {
+    display: flex;
+    flex-shrink: 0;
+    height: auto;
+    padding: 0 0.25rem 0 1rem;
+    border-bottom: 0;
+  }
+}
+
 /* Rail geometry: only where the SDK actually draws a rail (see above). */
 @media (min-width: 768px) {
   aside.cn-nav {
