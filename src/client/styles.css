@@ -329,17 +329,24 @@ aside.cn-nav .cn-nav-item[data-active] .cn-nav-count { color: var(--muted-foregr
   aside.cn-nav .cn-nav-item[data-active] { background: rgba(255, 255, 255, 0.06); }
 }
 
-/* Phones: the SDK draws the nav as a horizontal strip and hides the brand row,
-   but the home item is never a row of its own (the brand opens it), so the
-   home screen would have no way in. Put the brand back at the head of the strip. */
+/* On a phone the SDK hides the brand row, and with it the only way back to
+   the home page (the item marked `home`). Keep it as the strip's first stop. */
 @media (max-width: 767px) {
   aside.cn-nav .cn-nav-brand {
     display: flex;
     flex-shrink: 0;
-    height: auto;
-    padding: 0 0.25rem 0 1rem;
+    height: 1.75rem;
+    margin: 0.5rem 0 0.5rem 0.75rem;
+    padding: 0 0.625rem;
     border-bottom: 0;
+    border-radius: 9px;
+    white-space: nowrap;
   }
+  aside.cn-nav .cn-nav-brand[data-active] { background: rgba(0, 0, 0, 0.04); }
+  aside.cn-nav .cn-nav-groups { padding-left: 0.25rem; scrollbar-width: none; }
+}
+@media (max-width: 767px) and (prefers-color-scheme: dark) {
+  aside.cn-nav .cn-nav-brand[data-active] { background: rgba(255, 255, 255, 0.06); }
 }
 
 /* Rail geometry: only where the SDK actually draws a rail (see above). */
